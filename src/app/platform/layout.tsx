@@ -4,7 +4,7 @@ import { DashboardShell, SetupRequired } from "@/components/layout/dashboard-she
 import { Badge } from "@/components/ui/badge";
 import { platformNav } from "@/config/navigation";
 import { hasSupabaseConfig } from "@/lib/env";
-import { getCurrentSession } from "@/services/auth";
+import { getCurrentSession, getWorkspaceOptions } from "@/services/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +14,12 @@ export default async function PlatformLayout({ children }: { children: React.Rea
   if (!session) redirect("/login?next=/platform/overview");
   if (session.profile.platform_role !== "PLATFORM_ADMIN") redirect("/dashboard");
 
+  const workspaces = await getWorkspaceOptions();
+
   return (
     <DashboardShell
       nav={platformNav}
+      workspaces={workspaces}
       workspaceLabel="Platform console"
       workspaceHref="/platform/overview"
       accent="amber"

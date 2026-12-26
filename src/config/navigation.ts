@@ -27,6 +27,22 @@ export type NavItem = {
   description?: string;
 };
 
+/**
+ * Serializable workspace entry passed from Server layouts to the shell
+ * (see `getWorkspaceOptions()` in services/auth.ts). Kept small: only the
+ * organizations the signed-in user belongs to, never the whole platform.
+ */
+export type WorkspaceOption = {
+  id: string;
+  label: string;
+  href: string;
+  kind: "customer" | "platform" | "organization";
+  /** Membership role for organization workspaces (OWNER/ADMIN/MANAGER/STAFF). */
+  role?: string;
+  /** Organization approval status, when applicable. */
+  status?: string;
+};
+
 export type WorkflowIconName =
   | "BellRing"
   | "CalendarCheck2"
@@ -62,6 +78,12 @@ export const customerNav: NavItem[] = [
     href: "/organizations",
     icon: "Store",
     description: "Find a service near you",
+  },
+  {
+    label: "My workspaces",
+    href: "/workspaces",
+    icon: "Building2",
+    description: "Switch between your organizations",
   },
   {
     label: "Create organization",

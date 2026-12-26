@@ -38,15 +38,19 @@ const schema = z.object({
   email: z.string().trim().email("Enter a valid email").optional().or(z.literal("")),
   phone: z.string().trim().max(40).optional().or(z.literal("")),
   address: z.string().trim().max(200).optional().or(z.literal("")),
+  initialStatus: z.enum(["PENDING", "APPROVED"]).optional(),
 });
 type Values = z.infer<typeof schema>;
 
 export function OrganizationOnboardingForm({
   defaultEmail,
   defaultTimezone,
+  isPlatformAdmin = false,
 }: {
   defaultEmail: string;
   defaultTimezone: string;
+  /** Platform administrators may choose the initial approval status. */
+  isPlatformAdmin?: boolean;
 }) {
   const router = useRouter();
   const [slugEdited, setSlugEdited] = React.useState(false);
@@ -63,6 +67,7 @@ export function OrganizationOnboardingForm({
       email: defaultEmail,
       phone: "",
       address: "",
+      initialStatus: "APPROVED",
     },
   });
 
@@ -87,6 +92,9 @@ export function OrganizationOnboardingForm({
       email: values.email?.trim() || undefined,
       phone: values.phone?.trim() || undefined,
       address: values.address?.trim() || undefined,
+      // Only meaningful for platform administrators; the server ignores it
+      // for everyone else and applies the normal approval policy.
+      initialStatus: values.initialStatus,
     };
 
     startTransition(async () => {
@@ -229,6 +237,19 @@ export function OrganizationOnboardingForm({
               {...form.register("address")}
             />
           </Field>
+
+          {isPlatformAdmin && (
+            <Field
+              label="Initial status (platform administrators only)"
+              htmlFor="org-initial-status"
+              hint="Approved organizations are discoverable and bookable immediately. The approval is recorded under your administrator account."
+            >
+              <SelectNative id="org-initial-status" {...form.register("initialStatus")}>
+                <option value="APPROVED">Approved — live immediately</option>
+                <option value="PENDING">Pending review</option>
+              </SelectNative>
+            </Field>
+          )}
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-5">

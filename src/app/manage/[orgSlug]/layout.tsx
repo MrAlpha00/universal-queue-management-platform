@@ -5,7 +5,7 @@ import { DashboardShell, SetupRequired } from "@/components/layout/dashboard-she
 import { Badge } from "@/components/ui/badge";
 import { managementNav } from "@/config/navigation";
 import { hasSupabaseConfig } from "@/lib/env";
-import { getCurrentSession, getOrgContext } from "@/services/auth";
+import { getCurrentSession, getOrgContext, getWorkspaceOptions } from "@/services/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -38,9 +38,13 @@ export default async function ManagementLayout({
           ? "This organization registration was rejected. Contact platform support if you believe this is a mistake."
           : null;
 
+  const workspaces = await getWorkspaceOptions();
+  const isPlatformAdminView = role === "PLATFORM_ADMIN";
+
   return (
     <DashboardShell
       nav={managementNav(orgSlug)}
+      workspaces={workspaces}
       workspaceLabel={`${org.name} · Management`}
       workspaceHref={`/manage/${orgSlug}/overview`}
       accent="cyan"
@@ -64,6 +68,24 @@ export default async function ManagementLayout({
         </div>
       }
     >
+      {isPlatformAdminView && (
+        <div className="mb-5 flex flex-wrap items-start gap-3 rounded-2xl border border-amber-400/25 bg-amber-500/[0.08] px-4 py-3 text-xs leading-relaxed text-amber-100">
+          <p className="min-w-0 flex-1">
+            You are viewing this organization workspace with <strong>platform administrator</strong>{" "}
+            access
+            {context.membership
+              ? ` (your membership role is ${context.membership.role.toLowerCase()})`
+              : " — you are not a member of this organization"}
+            . Changes you make here are recorded under your platform administrator account.
+          </p>
+          <Link
+            href="/platform/overview"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-300/30 bg-amber-400/10 px-2.5 py-1 font-semibold text-amber-100 transition hover:bg-amber-400/20"
+          >
+            Back to platform console
+          </Link>
+        </div>
+      )}
       {statusNotice && (
         <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-400/20 bg-amber-500/[0.07] px-4 py-3 text-xs leading-relaxed text-amber-100">
           <Clock3 className="mt-0.5 size-4 shrink-0 text-amber-300" />

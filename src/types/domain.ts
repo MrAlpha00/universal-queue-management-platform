@@ -14,6 +14,9 @@ export type Profile = {
   timezone: string;
   locale: string;
   platform_role: "USER" | "PLATFORM_ADMIN";
+  /** Set by migration 0008 when an admin suspends sign-in access. */
+  access_suspended_at?: string | null;
+  access_suspension_reason?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -45,6 +48,7 @@ export type Organization = {
   approval_note: string | null;
   settings: OrgSettings;
   approved_at: string | null;
+  approved_by: string | null;
   created_at: string;
   updated_at: string;
 };

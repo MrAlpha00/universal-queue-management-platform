@@ -33,3 +33,36 @@ export function safeRedirectPath(value: string | null | undefined, fallback = "/
     return fallback;
   }
 }
+
+/** Auth screens a signed-in user must never be bounced back to (avoids loops). */
+export const AUTH_PATHS = ["/login", "/signup", "/forgot-password"] as const;
+
+export function isAuthPath(path: string): boolean {
+  return (AUTH_PATHS as readonly string[]).includes(path.split(/[?#]/)[0] ?? path);
+}
+
+/** Home workspace for a role, based on the trusted database profile role. */
+export function homePathForRole(isPlatformAdmin: boolean): string {
+  return isPlatformAdmin ? "/platform/overview" : "/dashboard";
+}
+
+/**
+ * Resolves where a freshly authenticated user lands.
+ *
+ * - An explicit, safe `next` destination always wins (it was produced by the
+ *   proxy for the page the user originally requested).
+ * - Otherwise platform administrators go to the platform console and everyone
+ *   else to the customer dashboard.
+ * - A `next` pointing back at an auth page falls through to the role home so
+ *   signed-in users can never loop between /login and a workspace.
+ */
+export function resolvePostLoginPath(
+  next: string | null | undefined,
+  isPlatformAdmin: boolean,
+): string {
+  const home = homePathForRole(isPlatformAdmin);
+  if (!next) return home;
+  const destination = safeRedirectPath(next, home);
+  if (isAuthPath(destination)) return home;
+  return destination;
+}

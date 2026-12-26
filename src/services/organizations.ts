@@ -81,21 +81,29 @@ export async function createOrganization(input: {
   email?: string;
   phone?: string;
   address?: string;
+  initialStatus?: "PENDING" | "APPROVED";
 }) {
   const session = await requireSession();
   const supabase = await createClient();
+  // Privilege is read from the trusted database profile, never the client.
+  const isPlatformAdmin = session.profile.platform_role === "PLATFORM_ADMIN";
 
   const { data: registrationOpen, error: registrationError } = await supabase.rpc(
     "organization_registration_open",
   );
   if (registrationError) throw registrationError;
-  if (registrationOpen === false) {
+  if (registrationOpen === false && !isPlatformAdmin) {
     throw errors.forbidden("Organization registration is currently closed");
   }
 
   const slug = slugify(input.slug || input.name);
   if (!slug) throw errors.validation("A valid organization slug is required");
 
+  // Deliberately omit `status`: the database trigger decides for normal
+  // users (PENDING, or APPROVED with approved_at under auto-approval).
+  // Previously this inserted status: "PENDING" explicitly, which froze
+  // platform-admin-created organizations in PENDING because the trigger
+  // only overrides non-admin inserts.
   const { data, error } = await supabase
     .from("organizations")
     .insert({
@@ -107,7 +115,6 @@ export async function createOrganization(input: {
       phone: input.phone || null,
       address: input.address || null,
       owner_id: session.userId,
-      status: "PENDING",
     })
     .select("*")
     .single();
@@ -118,7 +125,30 @@ export async function createOrganization(input: {
     }
     throw error;
   }
-  return data as Organization;
+
+  const created = data as Organization;
+
+  // Platform administrators choose the starting status (default: approved).
+  // Approval goes through the audited RPC so approved_at/approved_by and
+  // the audit trail are recorded exactly like a manual approval.
+  if (isPlatformAdmin && created.status !== "APPROVED") {
+    const desired = input.initialStatus ?? "APPROVED";
+    if (desired === "APPROVED") {
+      const { error: approveError } = await supabase.rpc("set_organization_status", {
+        p_org: created.id,
+        p_status: "APPROVED",
+        p_note: "Created by platform administrator",
+      });
+      if (approveError) throw approveError;
+      const { data: refreshed } = await supabase
+        .from("organizations")
+        .select("*")
+        .eq("id", created.id)
+        .maybeSingle();
+      if (refreshed) return refreshed as Organization;
+    }
+  }
+  return created;
 }
 
 export async function isOrganizationRegistrationOpen() {

@@ -16,6 +16,8 @@ export default async function OrganizationOnboardingPage() {
     isOrganizationRegistrationOpen(),
   ]);
 
+  const isPlatformAdmin = session.profile.platform_role === "PLATFORM_ADMIN";
+
   return (
     <div className="space-y-8">
       <PageHeader
@@ -24,10 +26,11 @@ export default async function OrganizationOnboardingPage() {
         description="Set up the account, then configure services, schedules and your team. Approval is handled by the platform console."
       />
 
-      {registrationOpen ? (
+      {registrationOpen || isPlatformAdmin ? (
         <OrganizationOnboardingForm
           defaultEmail={session.email ?? ""}
           defaultTimezone={session.profile.timezone || "UTC"}
+          isPlatformAdmin={isPlatformAdmin}
         />
       ) : (
         <Card className="p-6">

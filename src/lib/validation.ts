@@ -35,6 +35,12 @@ export const organizationCreateSchema = z.object({
   email: z.string().email().optional(),
   phone: z.string().optional(),
   address: z.string().optional(),
+  /**
+   * Requested starting status. Only honored for platform administrators
+   * (verified server-side from the database profile); ignored otherwise,
+   * where the database trigger applies auto-approve / pending policy.
+   */
+  initialStatus: z.enum(["PENDING", "APPROVED"]).optional(),
 });
 
 export const availabilityQuerySchema = z.object({

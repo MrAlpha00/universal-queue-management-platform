@@ -12,7 +12,7 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { safeRedirectPath } from "@/lib/redirects";
+import { resolvePostLoginPath } from "@/lib/redirects";
 import { createClient } from "@/lib/supabase/client";
 import { hasSupabaseConfig } from "@/lib/env";
 
@@ -46,13 +46,26 @@ function LoginContent() {
       return;
     }
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword(values);
+    const { data, error } = await supabase.auth.signInWithPassword(values);
     if (error) {
       toast.error(error.message);
       return;
     }
+    // Platform role comes from the trusted database profile (RLS-scoped to
+    // the signed-in user), never from client-editable user metadata. An
+    // explicit safe `next` still wins; otherwise admins land on the platform
+    // console and everyone else on the customer dashboard.
+    let isPlatformAdmin = false;
+    if (data.user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("platform_role")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      isPlatformAdmin = profile?.platform_role === "PLATFORM_ADMIN";
+    }
     toast.success("Welcome back");
-    router.push(safeRedirectPath(params.get("next")));
+    router.push(resolvePostLoginPath(params.get("next"), isPlatformAdmin));
     router.refresh();
   }
 
@@ -70,6 +83,17 @@ function LoginContent() {
         </p>
       }
     >
+      {params.get("signedOut") && (
+        <div className="mb-5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-100">
+          You have been signed out successfully.
+        </div>
+      )}
+      {params.get("error") === "logout_failed" && (
+        <div className="mb-5 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3 text-xs leading-relaxed text-rose-100">
+          Sign-out could not be completed. Please try again; if it keeps failing, close this tab
+          and sign in again.
+        </div>
+      )}
       {params.get("setup") && (
         <div className="mb-5 rounded-xl border border-amber-400/25 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
           Supabase credentials are not configured yet. Follow <code>docs/setup.md</code> to connect

@@ -3,6 +3,7 @@ import { hasSupabaseConfig } from "@/lib/env";
 import { errors } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { MembershipRole } from "@/config/constants";
+import type { WorkspaceOption } from "@/config/navigation";
 import type { Organization, OrganizationMember, Profile } from "@/types/domain";
 
 export type Session = {
@@ -130,6 +131,45 @@ export async function listUserOrganizations() {
     branch_id: string | null;
     organizations: Organization;
   }>;
+}
+
+/**
+ * Serializable workspace list for the shell switcher: the customer
+ * workspace, the platform console (platform administrators only) and every
+ * organization with an ACTIVE membership. Fetched server-side per user —
+ * never the platform-wide organization list.
+ */
+export async function getWorkspaceOptions(): Promise<WorkspaceOption[]> {
+  const session = await getCurrentSession();
+  if (!session) return [];
+  const isPlatformAdmin = session.profile.platform_role === "PLATFORM_ADMIN";
+
+  const options: WorkspaceOption[] = [
+    { id: "customer", label: "Customer workspace", href: "/dashboard", kind: "customer" },
+  ];
+  if (isPlatformAdmin) {
+    options.push({
+      id: "platform",
+      label: "Platform administration",
+      href: "/platform/overview",
+      kind: "platform",
+      role: "PLATFORM_ADMIN",
+    });
+  }
+
+  const memberships = await listUserOrganizations();
+  for (const membership of memberships) {
+    if (!membership.organizations) continue;
+    options.push({
+      id: membership.organizations.id,
+      label: membership.organizations.name,
+      href: `/manage/${membership.organizations.slug}/overview`,
+      kind: "organization",
+      role: membership.role,
+      status: membership.organizations.status,
+    });
+  }
+  return options;
 }
 
 export async function canManageOrg(orgId: string) {

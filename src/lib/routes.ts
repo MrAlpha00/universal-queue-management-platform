@@ -5,6 +5,7 @@ export const PROTECTED_PREFIXES = [
   "/profile",
   "/settings",
   "/onboarding",
+  "/workspaces",
   "/manage",
   "/platform",
 ] as const;

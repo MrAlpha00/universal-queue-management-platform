@@ -8,9 +8,11 @@ describe("isProtectedRoute", () => {
     expect(isProtectedRoute("/manage/acme/overview")).toBe(true);
     expect(isProtectedRoute("/platform/users")).toBe(true);
     expect(isProtectedRoute("/onboarding/organization")).toBe(true);
+    expect(isProtectedRoute("/workspaces")).toBe(true);
   });
 
   it("does not protect similarly prefixed public pages", () => {
+    expect(isProtectedRoute("/workspaces-help")).toBe(false);
     expect(isProtectedRoute("/platform-capabilities")).toBe(false);
     expect(isProtectedRoute("/settings-help")).toBe(false);
     expect(isProtectedRoute("/profile-photo")).toBe(false);

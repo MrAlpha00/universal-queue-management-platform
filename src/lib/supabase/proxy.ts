@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { hasSupabaseConfig } from "@/lib/env";
+import { resolvePostLoginPath } from "@/lib/redirects";
 import { isAuthPage, isProtectedRoute } from "@/lib/routes";
 
 export async function updateSession(request: NextRequest) {
@@ -49,9 +50,20 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && isAuthPage(path)) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    // Already signed in: send them to their own workspace. The platform
+    // role is read from the trusted profile row (RLS allows reading your
+    // own profile); an explicit safe `next` continues to win, and auth
+    // pages themselves resolve to the role home to avoid redirect loops.
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("platform_role")
+      .eq("id", user.id)
+      .maybeSingle();
+    const destination = resolvePostLoginPath(
+      request.nextUrl.searchParams.get("next"),
+      profile?.platform_role === "PLATFORM_ADMIN",
+    );
+    return NextResponse.redirect(new URL(destination, request.url));
   }
 
   return response;

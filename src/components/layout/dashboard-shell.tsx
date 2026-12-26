@@ -6,15 +6,16 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
+  ArrowLeftRight,
   BarChart3,
   Bell,
   BellRing,
   Building2,
   CalendarCheck2,
+  Check,
   ChevronDown,
   ClipboardList,
   LayoutDashboard,
-  LogOut,
   Menu,
   QrCode,
   ScanLine,
@@ -23,12 +24,14 @@ import {
   ShieldCheck,
   Store,
   Ticket,
+  UserRound,
   Users,
   UsersRound,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { BrandMark, Logo } from "@/components/brand/logo";
+import { SignOutButton } from "@/components/layout/sign-out-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +42,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { NavIconName, NavItem } from "@/config/navigation";
+import type { NavIconName, NavItem, WorkspaceOption } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
 export type ShellUser = {
@@ -79,6 +82,7 @@ export function DashboardShell({
   workspaceHref = "/dashboard",
   accent = "violet",
   topbarActions,
+  workspaces,
 }: {
   nav: NavItem[];
   user: ShellUser;
@@ -87,6 +91,8 @@ export function DashboardShell({
   workspaceHref?: string;
   accent?: "violet" | "cyan" | "amber";
   topbarActions?: React.ReactNode;
+  /** Server-provided switchable workspaces; omit to hide the switcher. */
+  workspaces?: WorkspaceOption[];
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -99,6 +105,14 @@ export function DashboardShell({
     [...nav]
       .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
       .sort((a, b) => b.href.length - a.href.length)[0] ?? nav[0];
+
+  const currentWorkspace =
+    workspaces
+      ?.filter((w) => pathname === w.href || pathname.startsWith(`${w.href}/`))
+      .sort((a, b) => b.href.length - a.href.length)[0] ??
+    workspaces?.find((w) => pathname.startsWith("/platform") && w.kind === "platform") ??
+    workspaces?.find((w) => pathname.startsWith("/manage/") && w.kind === "organization") ??
+    workspaces?.[0];
 
   const accents = {
     violet: "from-violet-500 to-indigo-400",
@@ -138,6 +152,79 @@ export function DashboardShell({
           />
         </div>
       </div>
+
+      {workspaces && workspaces.length > 0 && (
+        <div className="px-4 pt-4">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="flex w-full items-center gap-2.5 rounded-xl border border-white/[0.09] bg-white/[0.035] px-3 py-2.5 text-left transition hover:border-white/20 hover:bg-white/[0.06]"
+                aria-label="Switch workspace"
+              >
+                <ArrowLeftRight className="size-4 shrink-0 text-violet-300" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-subtle">
+                    Switch workspace
+                  </span>
+                  <span className="block truncate text-xs font-semibold text-foreground">
+                    {currentWorkspace?.label ?? workspaceLabel}
+                  </span>
+                </span>
+                <ChevronDown className="size-3.5 shrink-0 text-subtle" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" side="bottom" className="w-72 max-w-[calc(100vw-2rem)]">
+              <DropdownMenuLabel>Your workspaces</DropdownMenuLabel>
+              {workspaces.map((workspace) => {
+                const Icon =
+                  workspace.kind === "platform"
+                    ? ShieldCheck
+                    : workspace.kind === "organization"
+                      ? Building2
+                      : UserRound;
+                const isCurrent = currentWorkspace?.id === workspace.id;
+                return (
+                  <DropdownMenuItem key={workspace.id} asChild>
+                    <Link
+                      href={workspace.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="w-full"
+                      aria-current={isCurrent ? "true" : undefined}
+                    >
+                      <Icon className="size-4 shrink-0 text-violet-300" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{workspace.label}</span>
+                        <span className="block truncate text-[11px] text-subtle">
+                          {workspace.kind === "customer" && "Book and manage your appointments"}
+                          {workspace.kind === "platform" && "Govern every organization"}
+                          {workspace.kind === "organization" &&
+                            [workspace.role, workspace.status]
+                              .filter(Boolean)
+                              .join(" · ")
+                              .toLowerCase()}
+                        </span>
+                      </span>
+                      {isCurrent && <Check className="size-4 shrink-0 text-violet-300" />}
+                    </Link>
+                  </DropdownMenuItem>
+                );
+              })}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/workspaces" onClick={() => setMobileOpen(false)} className="w-full">
+                  <LayoutDashboard className="size-4" /> All my workspaces
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/onboarding/organization" onClick={() => setMobileOpen(false)} className="w-full">
+                  <Building2 className="size-4" /> Create organization
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
 
       <nav className="mt-5 flex-1 space-y-1 overflow-y-auto px-3 pb-6" aria-label="Workspace navigation">
         <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-subtle">
@@ -203,15 +290,14 @@ export function DashboardShell({
               <Link href="/settings" onClick={() => setMobileOpen(false)}><Settings2 className="size-4" /> Preferences</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <form action="/auth/sign-out" method="post">
-              <DropdownMenuItem asChild>
-                <button type="submit" className="w-full text-rose-200">
-                  <LogOut className="size-4" /> Log out
-                </button>
-              </DropdownMenuItem>
-            </form>
+            {/* onSelect preventDefault keeps the menu (and this button)
+                mounted until the sign-out Server Action resolves. */}
+            <DropdownMenuItem asChild onSelect={(event) => event.preventDefault()}>
+              <SignOutButton className="w-full text-rose-200" />
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <SignOutButton className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium text-rose-200 transition hover:bg-rose-500/10" />
       </div>
     </div>
   );
