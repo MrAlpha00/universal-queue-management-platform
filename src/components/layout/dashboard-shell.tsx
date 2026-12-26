@@ -4,7 +4,30 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, ChevronDown, LogOut, Menu, Search, Settings2, X } from "lucide-react";
+import {
+  Activity,
+  BarChart3,
+  Bell,
+  BellRing,
+  Building2,
+  CalendarCheck2,
+  ChevronDown,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  QrCode,
+  ScanLine,
+  Search,
+  Settings2,
+  ShieldCheck,
+  Store,
+  Ticket,
+  Users,
+  UsersRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { BrandMark, Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -16,13 +39,36 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { NavItem } from "@/config/navigation";
+import type { NavIconName, NavItem } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
 export type ShellUser = {
   name: string;
   email: string;
   avatarUrl?: string | null;
+};
+
+// Icons arrive from Server Components as serializable string identifiers
+// (see src/config/navigation.ts); resolve them to components here, on the
+// client. Record<NavIconName, ...> makes the registry exhaustive at
+// compile time — adding an icon name without registering it here fails
+// type checking.
+const navIcons: Record<NavIconName, LucideIcon> = {
+  Activity,
+  BarChart3,
+  BellRing,
+  Building2,
+  CalendarCheck2,
+  ClipboardList,
+  LayoutDashboard,
+  QrCode,
+  ScanLine,
+  Settings2,
+  ShieldCheck,
+  Store,
+  Ticket,
+  Users,
+  UsersRound,
 };
 
 export function DashboardShell({
@@ -99,7 +145,7 @@ export function DashboardShell({
         </p>
         {filtered.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const Icon = item.icon;
+          const Icon = navIcons[item.icon];
           return (
             <Link
               key={item.href}

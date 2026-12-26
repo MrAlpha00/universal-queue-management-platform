@@ -2,10 +2,28 @@
 
 import * as React from "react";
 import { motion, useInView } from "motion/react";
-import { ArrowRight } from "lucide-react";
-import { workflowSteps } from "@/config/navigation";
+import {
+  ArrowRight,
+  BellRing,
+  CalendarCheck2,
+  ClipboardList,
+  QrCode,
+  ScanLine,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
+import { workflowSteps, type WorkflowIconName } from "@/config/navigation";
 import { SectionHeading } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
+
+const workflowIcons: Record<WorkflowIconName, LucideIcon> = {
+  BellRing,
+  CalendarCheck2,
+  ClipboardList,
+  QrCode,
+  ScanLine,
+  Store,
+};
 
 export function Workflow() {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -24,7 +42,7 @@ export function Workflow() {
 
         <div ref={ref} className="relative mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {workflowSteps.map((step, index) => {
-            const Icon = step.icon;
+            const Icon = workflowIcons[step.icon];
             return (
               <motion.div
                 key={step.number}
