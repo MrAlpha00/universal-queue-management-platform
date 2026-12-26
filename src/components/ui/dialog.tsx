@@ -14,7 +14,7 @@ export const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { size?: "default" | "wide" | "full" }
 >(({ className, children, size = "default", ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#050711]/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#050711]/80 backdrop-blur-sm data-[state=open]:animate-[fade-in_0.16s_ease-out] data-[state=closed]:animate-[fade-out_0.16s_ease-in]" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(

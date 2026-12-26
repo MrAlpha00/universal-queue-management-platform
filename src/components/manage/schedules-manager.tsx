@@ -89,58 +89,58 @@ export function SchedulesManager({
     setMessage("");
     setError("");
     startTransition(async () => {
-      try {
-        await saveWorkingHours(
-          orgSlug,
-          weekdays
-            .filter((day) => rows[day.value].open)
-            .map((day) => ({
-              weekday: day.value,
-              openTime: rows[day.value].openTime,
-              closeTime: rows[day.value].closeTime,
-              breakStart: rows[day.value].breakStart,
-              breakEnd: rows[day.value].breakEnd,
-              serviceId: "",
-              branchId: "",
-            })),
-        );
-        setMessage("Working hours saved.");
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to save working hours");
+      const result = await saveWorkingHours(
+        orgSlug,
+        weekdays
+          .filter((day) => rows[day.value].open)
+          .map((day) => ({
+            weekday: day.value,
+            openTime: rows[day.value].openTime,
+            closeTime: rows[day.value].closeTime,
+            breakStart: rows[day.value].breakStart,
+            breakEnd: rows[day.value].breakEnd,
+            serviceId: "",
+            branchId: "",
+          })),
+      );
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setMessage("Working hours saved.");
+      router.refresh();
     });
   }
 
   function addException() {
     setError("");
     startTransition(async () => {
-      try {
-        await addScheduleException(orgSlug, {
-          date: excDate,
-          type: excType as never,
-          openTime: excOpen,
-          closeTime: excClose,
-          reason: excReason,
-        });
-        setExceptionOpen(false);
-        setExcDate("");
-        setExcReason("");
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to add exception");
+      const result = await addScheduleException(orgSlug, {
+        date: excDate,
+        type: excType as never,
+        openTime: excOpen,
+        closeTime: excClose,
+        reason: excReason,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setExceptionOpen(false);
+      setExcDate("");
+      setExcReason("");
+      router.refresh();
     });
   }
 
   function removeException(id: string) {
     startTransition(async () => {
-      try {
-        await deleteScheduleException(orgSlug, id);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to delete exception");
+      const result = await deleteScheduleException(orgSlug, id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      router.refresh();
     });
   }
 
@@ -149,13 +149,13 @@ export function SchedulesManager({
     setError("");
     if (!genService || !genFrom || !genTo) return;
     startTransition(async () => {
-      try {
-        const result = await generateSlots(orgSlug, genService, genFrom, genTo);
-        setMessage(`Generated ${result.count} slots.`);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to generate slots");
+      const result = await generateSlots(orgSlug, genService, genFrom, genTo);
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setMessage(`Generated ${result.count} slots.`);
+      router.refresh();
     });
   }
 
@@ -242,7 +242,18 @@ export function SchedulesManager({
         </Card>
       </div>
 
-      <Dialog open={exceptionOpen} onOpenChange={setExceptionOpen}>
+      <Dialog
+        open={exceptionOpen}
+        onOpenChange={(open) => {
+          if (!open && pending) return;
+          setExceptionOpen(open);
+          if (!open) {
+            setExcDate("");
+            setExcReason("");
+            setError("");
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader><DialogTitle>Add schedule exception</DialogTitle></DialogHeader>
           <DialogBody>
@@ -265,7 +276,7 @@ export function SchedulesManager({
             </div>
           </DialogBody>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setExceptionOpen(false)}>Cancel</Button>
+            <Button variant="ghost" disabled={pending} onClick={() => setExceptionOpen(false)}>Cancel</Button>
             <Button variant="cyan" loading={pending} disabled={pending || !excDate} onClick={addException}>Add exception</Button>
           </DialogFooter>
         </DialogContent>

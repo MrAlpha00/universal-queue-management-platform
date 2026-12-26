@@ -83,7 +83,11 @@ export function PlatformUsersTable({
     setError("");
     try {
       if (confirm.kind === "role") {
-        await setUserPlatformRole(confirm.user.id, confirm.role);
+        const roleResult = await setUserPlatformRole(confirm.user.id, confirm.role);
+        if (!roleResult.ok) {
+          setError(roleResult.error);
+          return;
+        }
         toast.success(
           confirm.role === "PLATFORM_ADMIN"
             ? `${confirm.user.email ?? "User"} is now a platform administrator`

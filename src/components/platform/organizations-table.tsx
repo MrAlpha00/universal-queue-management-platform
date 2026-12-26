@@ -70,7 +70,11 @@ export function PlatformOrganizationsTable({
     setBusy(true);
     setError("");
     try {
-      await setOrganizationStatus(pendingChange.org.id, pendingChange.status, note.trim() || undefined);
+      const result = await setOrganizationStatus(pendingChange.org.id, pendingChange.status, note.trim() || undefined);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       toast.success(`${pendingChange.org.name} ${STATUS_COPY[pendingChange.status].verb.toLowerCase()}d`);
       setPendingChange(null);
       router.refresh();

@@ -102,36 +102,36 @@ export function ServicesManager({
     if (!form) return;
     setError("");
     startTransition(async () => {
-      try {
-        await saveService(orgSlug, form.id, {
-          name: form.name,
-          slug: form.slug,
-          description: form.description,
-          branchId: form.branchId,
-          durationMinutes: form.durationMinutes,
-          bufferMinutes: form.bufferMinutes,
-          capacity: form.capacity,
-          cancellationHours: form.cancellationHours,
-          allowCancellation: form.allowCancellation,
-          color: form.color,
-          isActive: form.isActive,
-        });
-        setForm(null);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to save service");
+      const result = await saveService(orgSlug, form.id, {
+        name: form.name,
+        slug: form.slug,
+        description: form.description,
+        branchId: form.branchId,
+        durationMinutes: form.durationMinutes,
+        bufferMinutes: form.bufferMinutes,
+        capacity: form.capacity,
+        cancellationHours: form.cancellationHours,
+        allowCancellation: form.allowCancellation,
+        color: form.color,
+        isActive: form.isActive,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setForm(null);
+      router.refresh();
     });
   }
 
   function toggle(service: Service) {
     startTransition(async () => {
-      try {
-        await toggleService(orgSlug, service.id, !service.is_active);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to update service");
+      const result = await toggleService(orgSlug, service.id, !service.is_active);
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      router.refresh();
     });
   }
 
@@ -176,7 +176,14 @@ export function ServicesManager({
         })}
       </div>
 
-      <Dialog open={Boolean(form)} onOpenChange={(open) => !open && setForm(null)}>
+      <Dialog
+        open={Boolean(form)}
+        onOpenChange={(open) => {
+          if (open || pending) return;
+          setForm(null);
+          setError("");
+        }}
+      >
         <DialogContent size="wide">
           <DialogHeader>
             <DialogTitle>{form?.id ? "Edit service" : "New service"}</DialogTitle>
@@ -230,13 +237,14 @@ export function ServicesManager({
             {error && <p className="mt-4 rounded-xl border border-rose-400/25 bg-rose-500/10 p-3 text-xs text-rose-200">{error}</p>}
           </DialogBody>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setForm(null)}>Cancel</Button>
+            <Button variant="ghost" disabled={pending} onClick={() => setForm(null)}>Cancel</Button>
             <Button variant="cyan" loading={pending} disabled={pending || !form?.name.trim()} onClick={submit}>Save service</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <FieldsDialog
+        key={fieldService?.id ?? "none"}
         orgSlug={orgSlug}
         service={fieldService}
         fields={fields.filter((field) => field.service_id === fieldService?.id)}
@@ -271,38 +279,38 @@ function FieldsDialog({
     if (!service) return;
     setError("");
     startTransition(async () => {
-      try {
-        await addServiceField(orgSlug, {
-          serviceId: service.id,
-          name,
-          label,
-          fieldType: fieldType as never,
-          placeholder,
-          helpText: "",
-          isRequired: required,
-          options,
-          displayOrder: fields.length,
-        });
-        setName("");
-        setLabel("");
-        setPlaceholder("");
-        setOptions("");
-        setRequired(false);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to add field");
+      const result = await addServiceField(orgSlug, {
+        serviceId: service.id,
+        name,
+        label,
+        fieldType: fieldType as never,
+        placeholder,
+        helpText: "",
+        isRequired: required,
+        options,
+        displayOrder: fields.length,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setName("");
+      setLabel("");
+      setPlaceholder("");
+      setOptions("");
+      setRequired(false);
+      router.refresh();
     });
   }
 
   function remove(id: string) {
     startTransition(async () => {
-      try {
-        await deleteServiceField(orgSlug, id);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to delete field");
+      const result = await deleteServiceField(orgSlug, id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      router.refresh();
     });
   }
 

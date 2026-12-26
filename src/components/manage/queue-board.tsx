@@ -26,7 +26,11 @@ export function QueueBoard({ appointments, orgSlug }: { appointments: Appointmen
     setBusyId(id);
     setError("");
     try {
-      await setAppointmentStatus(orgSlug, id, status);
+      const result = await setAppointmentStatus(orgSlug, id, status);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to update");

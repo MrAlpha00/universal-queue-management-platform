@@ -25,15 +25,15 @@ export function SecurityForm() {
       return;
     }
     startTransition(async () => {
-      try {
-        await changePassword({ currentPassword, newPassword });
-        setMessage("Password updated successfully.");
-        setCurrentPassword("");
-        setNewPassword("");
-        setConfirmPassword("");
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to update password");
+      const result = await changePassword({ currentPassword, newPassword });
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setMessage("Password updated successfully.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
     });
   }
 

@@ -59,13 +59,13 @@ export function OrgSettingsForm({
     setMessage("");
     setError("");
     startTransition(async () => {
-      try {
-        await updateOrgProfile(orgSlug, profile);
-        setMessage("Organization profile saved.");
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to save profile");
+      const result = await updateOrgProfile(orgSlug, profile);
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setMessage("Organization profile saved.");
+      router.refresh();
     });
   }
 
@@ -74,13 +74,13 @@ export function OrgSettingsForm({
     setMessage("");
     setError("");
     startTransition(async () => {
-      try {
-        await updateOrgSettings(orgSlug, settings);
-        setMessage("Booking settings saved.");
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to save settings");
+      const result = await updateOrgSettings(orgSlug, settings);
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setMessage("Booking settings saved.");
+      router.refresh();
     });
   }
 
@@ -88,13 +88,13 @@ export function OrgSettingsForm({
     setMessage("");
     setError("");
     startTransition(async () => {
-      try {
-        const result = await expireStaleTokens(orgSlug);
-        setMessage(`${result.count} stale token${result.count === 1 ? "" : "s"} expired.`);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to expire tokens");
+      const result = await expireStaleTokens(orgSlug);
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setMessage(`${result.count} stale token${result.count === 1 ? "" : "s"} expired.`);
+      router.refresh();
     });
   }
 

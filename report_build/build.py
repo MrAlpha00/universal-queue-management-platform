@@ -20,7 +20,7 @@ NAVY = RGBColor(0x1F, 0x38, 0x64)
 GREY = RGBColor(0x59, 0x59, 0x59)
 
 # ---------------- trimmer ----------------
-BUDGETS = {1: 580, 2: 720, 3: 820, 4: 625, 5: 1570, 6: 835, 7: 690}
+BUDGETS = {1: 555, 2: 720, 3: 750, 4: 535, 5: 1470, 6: 735, 7: 672}
 def sentences(text):
     parts = re.split(r'(?<=[.!?])\s+(?=[A-Z0-9“"])', text)
     return [p.strip() for p in parts if p.strip()]
@@ -98,6 +98,9 @@ def no_borders(table):
 def set_repeat_header(row):
     trPr = row._tr.get_or_add_trPr()
     trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")} w:val="true"/>'))
+def set_row_keep(row):
+    trPr = row._tr.get_or_add_trPr()
+    trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")} w:val="true"/>'))
 def para(doc, text, style="Normal", align=None, bold=False, size=None, italic=False, caps=False, space_after=None, space_before=None, keep_next=False, color=None):
     p = doc.add_paragraph(style=style)
     if align is not None: p.alignment = align
@@ -162,7 +165,8 @@ def add_caption_table(doc, number_label, headers, rows, widths=None, fontsize=10
         r = p.add_run(h); r.bold = True; r.font.size = Pt(fontsize); r.font.name = "Times New Roman"
         set_cell_shading(c, header_shade)
     for ri, row in enumerate(rows):
-        cells = t.add_row().cells
+        _r = t.add_row(); set_row_keep(_r)
+        cells = _r.cells
         for i, val in enumerate(row):
             c = cells[i]; c.text = ""
             p = c.paragraphs[0]
@@ -217,67 +221,67 @@ STUDENTS = [("NAYANA G", "1GG23EC031"), ("SHRUTHI H", "1GG23EC050"), ("POORNIMA 
 # ---------------- tables data ----------------
 TABLES = {
  ("1","1.5"): ("Table 1.1: Project objectives and their evidence", ["Objective", "Evidence of fulfilment"], [
-   ["Multi-organization publishing", "Organization registration, approval lifecycle (Table 5.1), services and branches managed as data"],
-   ["Customer booking without a visit", "Guided flow at /book/[slug]; slot discovery and atomic reservation (Sections 5.4, 5.8)"],
-   ["One token and one QR ticket per booking", "tokens row + single active qr_credentials row created in the booking transaction"],
-   ["Single-use, tenant-scoped check-in", "verify_qr status/scope/time checks; duplicate scan returns ALREADY_CHECKED_IN"],
-   ["Auditable governance", "audit_logs for privileged actions; platform console with audited RPCs"],
+   ["Multi-organization publishing", "Organization registration and approval lifecycle (Table 5.1), with services and branches managed entirely as data under platform governance"],
+   ["Customer booking without a visit", "Guided booking flow at /book/[slug] with slot discovery and atomic capacity reservation (Sections 5.4 and 5.8) without visiting the premises in person"],
+   ["One token and one QR ticket per booking", "One tokens row plus a single active qr_credentials row, both created inside the booking transaction"],
+   ["Single-use, tenant-scoped check-in", "verify_qr organization, branch, status and time-window checks; a duplicate scan returns ALREADY_CHECKED_IN without changing state"],
+   ["Auditable governance", "Complete audit_logs entries for privileged actions and a platform console whose every mutation uses audited RPCs"],
  ], [2.2, 4.3]),
  ("1","1.7"): ("Table 1.2: Comparison of existing (manual) and proposed systems", ["Aspect", "Existing system", "TokenFlow (proposed)"], [
-   ["Availability knowledge", "Known only by visiting or telephoning; changes unrecorded", "Published slots with remaining capacity, generated lazily per date"],
+   ["Availability knowledge", "Known only by visiting or telephoning; changes unrecorded", "Published available slots with remaining capacity, generated lazily for the requested date"],
    ["Booking promise", "Verbal or paper; same capacity can be promised twice", "Locked database transaction; capacity cannot be oversold"],
-   ["Order of service", "Handwritten token; disputes unresolvable", "Per-service daily token + appointment record + check-in events"],
-   ["Arrival evidence", "Register entry, amendable and often absent", "Append-only check_in_events with scan source and staff identity"],
-   ["Reminders", "None, or manual telephone calls", "Idempotent e-mail reminders at configured offsets; delivery logged"],
-   ["Scale", "Each branch repeats registers and reconciliation", "One multi-tenant platform; new organization configured as data"],
+   ["Order of service", "Handwritten token; disputes unresolvable", "Per-service daily token number bound to the appointment record and check-in events"],
+   ["Arrival evidence", "Register entry, amendable and often absent", "Append-only check_in_events recording scan source, result and the scanning staff member"],
+   ["Reminders", "None, or manual telephone calls", "Idempotent e-mail reminders at organization-configured offsets with every delivery logged"],
+   ["Scale", "Each branch repeats registers and reconciliation", "One shared multi-tenant platform where a new organization is configured entirely as data"],
  ], [1.3, 2.6, 2.6]),
  ("1","1.9"): ("Table 1.3: Advantages of the proposed system by beneficiary", ["Beneficiary", "Advantage"], [
-   ["Citizens / customers", "See availability before travelling; hold a queue place by booking; carry the ticket on their phone"],
-   ["Front-office staff", "One live view of bookings, arrivals and service state; no registers to reconcile"],
-   ["Organization managers", "Comparable branch/service records; peak, volume and no-show patterns from recorded events"],
-   ["Platform operator", "Audited approval, suspension and role governance; tenant data isolated by Row Level Security"],
+   ["Citizens / customers", "See live availability before travelling, hold a queue place by booking, and carry the ticket on their phone"],
+   ["Front-office staff", "One live view of bookings, arrivals and service state, with no paper registers to reconcile"],
+   ["Organization managers", "Comparable branch and service records showing peak periods, volumes and no-show patterns from recorded events"],
+   ["Platform operator", "Audited organization approval, suspension and role governance, with tenant data isolated by Row Level Security"],
  ], [1.9, 4.6]),
  ("2","2.7"): ("Table 2.1: Comparative study of reviewed approaches and relevance to TokenFlow", ["Author / year", "Approach", "Principal findings", "Relevance to TokenFlow"], [
-   ["Bailey (1952) [1]", "Queueing analysis of appointment rules vs walk-ins", "Waiting and idle time depend jointly on arrival and service variability", "Explicit capacity; recorded check-in events"],
-   ["Cayirli & Veral (2003) [2]", "Review and taxonomy of outpatient scheduling", "Design choices span horizon, templates, patient mix and performance measures", "Horizon/capacity/cancellation as configuration"],
-   ["Cayirli et al. (2006) [3]", "Structured design of ambulatory scheduling systems", "Balanced systems outperform single-metric optimization", "Templates encoded as slot generation"],
-   ["Gupta & Denton (2008) [4]", "Review of healthcare appointment challenges", "Stochastic service, heterogeneity and no-shows are intrinsic", "System records actual arrivals instead of claiming predictive accuracy"],
-   ["Zeng et al. (2009) [5]", "Overbooking with heterogeneous no-show probabilities", "Deliberate overbooking can be rational when absence is predictable", "Per-slot capacity as organizational policy"],
-   ["Car et al. (2008) [6]", "Cochrane review of mobile reminders", "Reminders improve attendance vs none", "E-mail reminders at configured offsets, idempotent and delivery-logged"],
+   ["Bailey (1952) [1]", "Queueing-theoretic analysis of appointment rules versus walk-in arrivals", "Waiting time and provider idle time depend jointly on arrival variability and service-time variability", "Explicit slot capacity with recorded check-in events as operational evidence"],
+   ["Cayirli & Veral (2003) [2]", "Review and taxonomy of outpatient scheduling", "Design choices span booking horizon, slot templates, patient mix and conflicting performance measures such as waiting, utilization, access and overtime", "Booking horizon, slot capacity and cancellation policy treated as organization configuration"],
+   ["Cayirli et al. (2006) [3]", "Structured design of ambulatory scheduling systems", "Balanced scheduling systems outperform single-metric optimization in practice", "Slot templates encoded directly as lazy slot generation"],
+   ["Gupta & Denton (2008) [4]", "Review of healthcare appointment challenges", "Stochastic service times, heterogeneous patients and no-shows are intrinsic challenges", "Records actual arrivals and check-in times instead of claiming predictive scheduling accuracy"],
+   ["Zeng et al. (2009) [5]", "Overbooking models with heterogeneous patient no-show probabilities", "Deliberate overbooking can be rational and beneficial when patient absence is predictable in advance, provided absence risk can be estimated per patient group", "Per-slot capacity as organizational policy"],
+   ["Car et al. (2008) [6]", "Cochrane review of mobile reminders", "Mobile reminders improve attendance compared with no reminder", "E-mail reminders sent at organization-configured offsets, idempotent and fully delivery-logged"],
  ], [1.25, 1.75, 1.85, 1.65]),
  ("4","4.1"): ("Table 4.1: Hardware requirements", ["Actor / use", "Minimum", "Recommended"], [
-   ["Development workstation", "Laptop/desktop, Node.js 22 capable, modern browser", "8 GB+ RAM; second terminal for Trigger.dev local runtime"],
+   ["Development workstation", "Laptop or desktop capable of running Node.js 22 with a modern browser", "8 GB+ RAM; second terminal for Trigger.dev local runtime"],
    ["Customer device", "Smartphone or computer with current browser and internet", "Smartphone for displaying the QR ticket at the venue"],
    ["Staff scanning device", "Browser device; camera optional", "Smartphone camera on HTTPS for one-tap scanning"],
    ["Production hosting", "None operated by the project (managed services)", "Vercel + Supabase + Trigger.dev managed tiers"],
  ], [1.6, 2.45, 2.45]),
  ("4","4.2"): ("Table 4.2: Software stack (versions from package.json)", ["Layer", "Technology", "Version / note"], [
    ["Framework", "Next.js (App Router, proxy convention)", "16.4.6"],
-   ["UI library", "React + TypeScript (strict)", "React 19.3.1; TypeScript 5.9.3"],
-   ["Styling / UI", "Tailwind CSS v4, Radix UI, Motion, Lucide", "Tailwind 4.3.5"],
+   ["UI library", "React + TypeScript (strict)", "React 19.3.1; TypeScript 5.9.3 strict mode"],
+   ["Styling / UI", "Tailwind CSS v4, Radix UI, Motion, Lucide", "Tailwind CSS 4.3.5 with design tokens"],
    ["Data & auth", "Supabase PostgreSQL, Supabase Auth, @supabase/ssr, RLS", "supabase-js 2.119.2; ssr 0.12.7"],
-   ["E-mail", "Resend + React Email", "resend 6.39.0; components 1.0.12"],
+   ["E-mail", "Resend + React Email", "resend 6.39.0; React Email components 1.0.12"],
    ["Background jobs", "Trigger.dev SDK", "4.8.6"],
-   ["QR", "qrcode generation; @zxing/browser scanning", "1.5.4; 0.2.1"],
+   ["QR", "qrcode generation; @zxing/browser scanning", "qrcode 1.5.4; ZXing browser 0.2.1"],
    ["Forms / validation / charts", "React Hook Form, Zod, Recharts, date-fns(-tz)", "7.92.0; 4.6.7; 3.11.0; 4.4.0/3.2.0"],
-   ["Testing / hosting", "Vitest, Playwright; Vercel", "Vitest 5.1.1; Playwright 1.65.1"],
+   ["Testing / hosting", "Vitest, Playwright; Vercel", "Vitest 5.1.1 with Testing Library; Playwright 1.65.1"],
  ], [1.7, 2.9, 1.], 9.5),
  ("4","4.3"): ("Table 4.3: Principal functional requirements", ["ID", "Requirement (summary)", "Primary actor"], [
-   ["FR-1", "Discover approved organizations, branches, services", "Customer / anonymous"],
-   ["FR-2", "Book slot + dynamic fields; receive token and QR ticket", "Customer"],
+   ["FR-1", "Discover only approved organizations with branches and bookable services", "Customer / anonymous"],
+   ["FR-2", "Book a slot answering dynamic fields; receive exactly one token and QR ticket", "Customer"],
    ["FR-3", "Cancel within policy; reschedule by replacement booking retaining the original on failure", "Customer / staff override"],
-   ["FR-4", "Configure services, fields, branches, schedules, exceptions", "Owner/Admin/Manager"],
-   ["FR-5", "Operate appointments, queue, scanner, tokens", "Staff and above"],
-   ["FR-6", "Review notifications, analytics, audit history", "Manager and above"],
+   ["FR-4", "Configure services, dynamic fields, branches, working hours, breaks and exceptions", "Owner/Admin/Manager"],
+   ["FR-5", "Operate appointments, live queue, QR scanner and tokens", "Staff and above"],
+   ["FR-6", "Review notification delivery, analytics and audit history", "Manager and above"],
    ["FR-7", "Approve, reject and suspend organizations with audited notes", "Platform administrator"],
-   ["FR-8", "Manage platform roles and the four governed platform settings", "Platform administrator"],
+   ["FR-8", "Manage user platform roles and govern the four platform settings", "Platform administrator"],
  ], [0.7, 4.1, 1.7]),
  ("4","4.4"): ("Table 4.4: Non-functional requirements and design responses", ["Category", "Requirement", "Design response"], [
    ["Correctness", "No overselling, duplicate tokens or double check-in under concurrency", "Locks, atomic upserts, unique constraints"],
-   ["Security", "Tenant data invisible across organizations; QR not guessable or replayable", "RLS everywhere; hashed QR credentials; audited RPCs"],
-   ["Graceful degradation", "Missing providers must not corrupt bookings", "SKIPPED rows; persisted reminders; lazy expiry"],
-   ["Usability", "Explainable refusals; honest empty states; field-level errors", "Typed 422s; result cards; setup guidance"],
-   ["Maintainability", "Variation by configuration, not schema change", "Dynamic fields; settings JSONB; forward migrations"],
+   ["Security", "Tenant data invisible across organizations; QR not guessable or replayable", "RLS on all tables; hashed QR credentials; audited SECURITY DEFINER RPCs"],
+   ["Graceful degradation", "Missing providers must not corrupt bookings", "SKIPPED notification rows; persisted reminder rows; lazy token expiry"],
+   ["Usability", "Explainable refusals with reasons; honest empty states everywhere; field-level validation errors", "Typed 422 responses; result cards; explicit setup guidance instead of crashes"],
+   ["Maintainability", "Variation by configuration, not schema change", "Dynamic fields and settings JSONB; governed platform keys; forward-only migrations"],
    ["Observability", "Every privileged act and delivery attempt reconstructable", "audit_logs, notification_events, reminder_events, check_in_events"],
  ], [1.35, 2.5, 2.6], 9.5),
  ("4","4.5"): ("Table 4.5: Roles and permissions matrix (enforced in the database)", ["Capability", "Owner/Admin", "Manager", "Staff", "Customer", "Platform admin"], [
@@ -292,66 +296,66 @@ TABLES = {
    ["Schema of 19 principal tables with org_id tenancy", "Migration 0001 (enums, tables, indexes, triggers)"],
    ["Booking, QR, scheduling and platform RPCs", "Migrations 0002, 0004, 0005; policy enforcement in 0007"],
    ["RLS on every public table; hardened function grants", "Migrations 0003 (policies) and 0006 (grants)"],
-   ["Dynamics without schema change", "service_fields rows; organizations.settings JSONB; platform_settings keys"],
+   ["Dynamics without schema change", "service_fields rows, organizations.settings JSONB and governed platform_settings keys"],
  ], [3.1, 3.4]),
  ("4","4.8"): ("Table 4.7: External integrations and behaviour when absent", ["Service", "Purpose", "If not configured"], [
-   ["Supabase (required)", "Auth, PostgreSQL, RLS, RPCs", "Public pages render; protected routes redirect with setup guidance"],
-   ["Resend + React Email", "Booking, reminder and status e-mail", "Deliveries recorded SKIPPED; bookings unaffected"],
-   ["Trigger.dev", "Delayed reminders; 5-minute expiry cron", "Reminder rows persist; no delayed runs/cron; lazy expiry at scan"],
-   ["Vercel", "Stateless Next.js hosting", "Application not reachable; see deployment guide (Section 5.18)"],
+   ["Supabase (required)", "Auth, PostgreSQL, RLS, RPCs", "Public pages still render; protected routes redirect with setup guidance"],
+   ["Resend + React Email", "Booking confirmation, reminder, cancellation and status e-mail", "Deliveries recorded SKIPPED; bookings unaffected"],
+   ["Trigger.dev", "Delayed reminder tasks and the five-minute token expiry cron", "Reminder rows persist; no delayed runs/cron; lazy expiry at scan"],
+   ["Vercel", "Stateless Next.js hosting", "Application unreachable; see the deployment guide in Section 5.18 and docs/deployment.md"],
  ], [1.5, 2.5, 2.5]),
  ("5","5.5"): ("Table 5.1: Organization approval lifecycle", ["Transition", "Actor / condition", "Effect"], [
-   ["(creation) -> PENDING", "Applicant (registration open)", "Configurable by members; not discoverable; booking refused"],
-   ["(creation) -> APPROVED", "auto_approve_organizations = true", "Immediately discoverable and bookable"],
-   ["PENDING -> APPROVED", "Platform administrator via set_organization_status", "Approval metadata and audit entry written"],
-   ["PENDING -> REJECTED", "Platform administrator with note", "Record retained for the review trail"],
-   ["APPROVED -> SUSPENDED", "Platform administrator", "Data retained; discovery and new bookings closed"],
-   ["SUSPENDED -> APPROVED", "Platform administrator", "Discovery and booking restored"],
+   ["(creation) -> PENDING", "Applicant (registration open)", "Configurable by its members; not publicly discoverable; booking refused"],
+   ["(creation) -> APPROVED", "auto_approve_organizations = true", "Immediately publicly discoverable and bookable"],
+   ["PENDING -> APPROVED", "Platform administrator via set_organization_status", "Approval metadata, approver identity and audit entry written"],
+   ["PENDING -> REJECTED", "Platform administrator with note", "Record retained for the platform review trail"],
+   ["APPROVED -> SUSPENDED", "Platform administrator", "All data retained; discovery and new bookings closed"],
+   ["SUSPENDED -> APPROVED", "Platform administrator", "Public discovery and booking are restored"],
  ], [1.9, 2.2, 2.4]),
  ("5","5.8"): ("Table 5.2: Major API endpoints", ["Endpoint", "Method", "Purpose", "Authorization"], [
    ["/api/organizations", "POST", "Create organization (pending approval)", "Authenticated; registration gate in DB"],
-   ["/api/organizations/[slug]/availability", "GET", "Public slot discovery for a date", "anon / authenticated (approved orgs)"],
-   ["/api/bookings", "POST", "Create booking; issue token + QR", "Authenticated customer"],
+   ["/api/organizations/[slug]/availability", "GET", "Public available-slot discovery for a requested date and branch", "anon / authenticated (approved orgs)"],
+   ["/api/bookings", "POST", "Create a booking and issue its token and QR reference", "Authenticated customer"],
    ["/api/bookings/[id]/cancel", "POST", "Cancel a booking (policy-checked)", "Owning customer; staff override"],
    ["/api/bookings/[id]/reschedule", "POST", "Replace booking at a new slot", "Owning customer / manager+"],
-   ["/api/tokens/verify", "POST", "QR or manual verification and check-in", "Organization member (staff+)"],
+   ["/api/tokens/verify", "POST", "Staff QR token verification, manual reference entry and check-in", "Organization member (staff+)"],
    ["/api/tokens/[id]/reissue", "POST", "Rotate the active QR credential", "Owning customer / staff variant"],
    ["/api/schedules/generate", "POST", "Generate slots for a service range", "Manager+ or platform admin"],
  ], [2.2, 0.75, 2.1, 1.45]),
  ("5","5.10"): ("Table 5.3: Token and QR credential lifecycle", ["Event", "Token row", "QR credential"], [
-   ["Booking confirmed", "Created BOOKED with daily number", "One active credential (hash only)"],
+   ["Booking confirmed", "Created in BOOKED state with its allocated daily number", "One active credential (hash only)"],
    ["Ticket page opened", "Unchanged", "Reissue rotates: old revoked, new active"],
    ["First valid scan", "BOOKED -> CHECKED_IN", "Remains the checked-in credential; event recorded"],
    ["Repeat scan", "Unchanged", "DUPLICATE event; no state change"],
    ["Cancel / reschedule / complete / expire / no-show", "Status mirrors appointment", "Active credential revoked"],
  ], [2.0, 2.2, 2.3]),
  ("5","5.12"): ("Table 5.4: Appointment status transitions (update_appointment_status)", ["From", "Allowed transitions", "Notes"], [
-   ["BOOKED", "CANCELLED, EXPIRED, NO_SHOW", "RESCHEDULED via reschedule_booking (original closed)"],
+   ["BOOKED", "CANCELLED, EXPIRED, NO_SHOW", "RESCHEDULED via reschedule_booking, which closes the original booking"],
    ["CHECKED_IN", "IN_PROGRESS, CANCELLED, NO_SHOW", "Entered only by the first valid verify_qr"],
    ["IN_PROGRESS", "COMPLETED, CANCELLED", "Staff-operated live queue"],
    ["EXPIRED", "NO_SHOW", "Reached by sweep or lazily at scan"],
    ["COMPLETED, CANCELLED, RESCHEDULED, NO_SHOW", "None (terminal)", "Active QR credential revoked on entry"],
  ], [1.8, 2.2, 2.5]),
  ("5","5.16"): ("Table 5.5: Database tables and purposes", ["Table", "Purpose and key relationships"], [
-   ["profiles", "One row per auth user; platform_role (USER / PLATFORM_ADMIN); created by trigger"],
-   ["organizations", "Tenant root; slug, timezone, status, settings"],
-   ["branches", "Organization locations; main branch seeded"],
+   ["profiles", "One row per authenticated user with platform_role; created by trigger on sign-up"],
+   ["organizations", "Tenant root carrying slug, timezone, lifecycle status and booking settings"],
+   ["branches", "Organization branch locations; a main branch is seeded automatically"],
    ["organization_members", "Membership; role + optional branch scope"],
    ["staff_assignments", "Optional branch staffing record"],
-   ["services", "Bookable offerings + cancellation policy"],
+   ["services", "Bookable offerings with duration, buffer, capacity and cancellation policy"],
    ["service_fields", "Dynamic per-service booking questions"],
-   ["working_hours", "Weekly hours; most specific scope wins"],
+   ["working_hours", "Recurring weekly working hours; the most specific scope wins"],
    ["schedule_exceptions", "Closed/holiday/special dates; precedence applied"],
    ["availability_slots", "Materialized slots; RPC-only, row-locked"],
-   ["appointments", "Bookings; times, responses, lifecycle stamps"],
-   ["tokens", "One per appointment; daily number"],
+   ["appointments", "Bookings with local and timezone-aware times, dynamic responses and lifecycle timestamps"],
+   ["tokens", "Exactly one token per appointment with its daily token number"],
    ["token_sequences", "Atomic per-service daily counter"],
-   ["qr_credentials", "SHA-256 hashes; one active credential"],
-   ["check_in_events", "Append-only scan history"],
-   ["reminder_events", "Scheduled reminders; idempotency keys"],
-   ["notification_events", "Every e-mail attempt and outcome"],
-   ["audit_logs", "Privileged-action trail"],
-   ["platform_settings", "Four governed platform keys"],
+   ["qr_credentials", "SHA-256 reference hashes; one active credential per appointment"],
+   ["check_in_events", "Append-only QR scan and check-in history"],
+   ["reminder_events", "Scheduled reminder rows with unique idempotency keys"],
+   ["notification_events", "Every e-mail delivery attempt and its recorded outcome"],
+   ["audit_logs", "Append-only privileged-action audit trail"],
+   ["platform_settings", "The four governed global platform keys"],
  ], [1.85, 4.65],),
  ("5","5.17"): ("Table 5.6: Security layers and controls", ["Layer", "Controls"], [
    ["Edge / proxy", "Security headers (nosniff, DENY framing, camera-only permissions); whole-segment route gating with session refresh"],
@@ -361,37 +365,37 @@ TABLES = {
    ["Secrets / operations", "Server-only service-role, Resend and Trigger keys; edge rate limiting and backup restore as operator duties"],
  ], [1.5, 5.0]),
  ("6","6.10"): ("Table 6.1: Test cases and recorded outcomes", ["Test ID", "Area and expected outcome", "Status"], [
-   ["TC-A1", "Redirect sanitization: absolute/protocol-relative/encoded tricks fall back to /dashboard", "PASS (executed, Vitest)"],
-   ["TC-A2", "Route gating: /platform-capabilities public; /platform and /manage protected", "PASS (executed, Vitest)"],
-   ["TC-A3", "Booking-day timezone: org timezone drives days at fixed UTC clock", "PASS (executed, Vitest)"],
-   ["TC-A4", "Cancellation cutoff boundary and allow_cancellation switch arithmetic", "PASS (executed, Vitest)"],
-   ["TC-A5", "API validation: invalid booking / availability / token payloads return 422 with field paths", "PASS (executed, Vitest + Playwright)"],
-   ["TC-A6", "Public site, login validation and anonymous /dashboard redirect", "PASS (executed, Playwright)"],
-   ["TC-B1", "Concurrent capacity-one booking: exactly one success; booked_count = 1", "REQUIRES MANUAL VERIFICATION"],
-   ["TC-B2", "Reschedule reserves new slot before closing original as RESCHEDULED", "REQUIRES MANUAL VERIFICATION"],
-   ["TC-B3", "QR lifecycle incl. duplicate, rotation, wrong-org, expired", "REQUIRES MANUAL VERIFICATION"],
-   ["TC-B4", "RLS cross-tenant denial; helper grants closed", "REQUIRES MANUAL VERIFICATION"],
-   ["TC-B5", "Registration gate and approval lifecycle incl. audit entries", "REQUIRES MANUAL VERIFICATION"],
-   ["TC-C1", "Resend delivery SENT row; without Resend, SKIPPED row and booking succeeds", "NOT EXECUTED (no provider credentials)"],
+   ["TC-A1", "Redirect sanitization: absolute, protocol-relative and encoded-separator tricks safely fall back to /dashboard", "PASS (executed, Vitest)"],
+   ["TC-A2", "Route gating by whole segment: /platform-capabilities stays public while /platform and /manage prefixes are protected", "PASS (executed, Vitest)"],
+   ["TC-A3", "Booking-day timezone: organization timezone drives booking days at a fixed UTC clock near midnight UTC rather than the server or runner timezone", "PASS (executed, Vitest)"],
+   ["TC-A4", "Cancellation cutoff boundary arithmetic, the allow_cancellation switch and status guards", "PASS (executed, Vitest)"],
+   ["TC-A5", "API validation: invalid booking, availability and token payloads return HTTP 422 with field paths", "PASS (executed, Vitest + Playwright)"],
+   ["TC-A6", "Public site rendering, client-side login validation and anonymous /dashboard redirect to login; landing and documentation pages return success", "PASS (executed, Playwright)"],
+   ["TC-B1", "Concurrent booking requests racing for the last place in a capacity-one slot: exactly one success and booked_count remains at 1", "REQUIRES MANUAL VERIFICATION"],
+   ["TC-B2", "Reschedule reserves the new slot before closing the original appointment as RESCHEDULED", "REQUIRES MANUAL VERIFICATION"],
+   ["TC-B3", "QR lifecycle including duplicate scanning, credential rotation, wrong-organization rejection and expired outcomes", "REQUIRES MANUAL VERIFICATION"],
+   ["TC-B4", "RLS cross-tenant read denial for appointments, tokens and credentials; internal helper grants closed to anon", "REQUIRES MANUAL VERIFICATION"],
+   ["TC-B5", "Registration gate and organization approval lifecycle including audit entries", "REQUIRES MANUAL VERIFICATION"],
+   ["TC-C1", "With Resend configured a SENT notification row is recorded; without Resend a SKIPPED row is recorded and the booking itself still succeeds", "NOT EXECUTED (no provider credentials)"],
    ["TC-C2", "Trigger.dev reminder sends exactly once on re-run; 5-minute expiry cron visible", "NOT EXECUTED (no provider credentials)"],
  ], [0.75, 4.05, 1.], 9.5),
  ("6","6.12"): ("Table 6.2: Current limitations and their bounds", ["Limitation", "Bound it sets", "Future direction (Sec. 7.5)"], [
-   ["E-mail only notifications", "Citizens without reliable e-mail get no reminder", "SMS/messaging adapter; multi-language templates"],
-   ["No live-provider execution here", "Delivery and cron behaviour unverified in this report", "Disposable-project exercise after configuration"],
-   ["Hardware-free operation", "No lobby display, kiosk or printed token", "Optional displays/kiosks; phone ticket retained"],
-   ["No payments; no native app", "Deposits and push channels unavailable", "Payment integration; progressive/native apps"],
-   ["No in-process rate limiter", "Edge protection is an operator duty", "Vercel Firewall / durable counters"],
-   ["Descriptive analytics only", "No wait prediction or roster optimization", "Forecasting from recorded check-in events"],
+   ["E-mail only notifications", "Citizens without reliable e-mail access or connectivity receive no reminder at all", "SMS/messaging adapter; multi-language templates"],
+   ["No live-provider execution here", "Live Resend delivery and Trigger.dev cron behaviour remains unverified in this report", "Disposable-project exercise after configuration"],
+   ["Hardware-free operation", "No lobby display board, kiosk check-in, printed token or dedicated scanner fleet", "Optional lobby displays and kiosk terminals; phone ticket still retained as fallback"],
+   ["No payments; no native app", "Deposits, invoicing and push notification channels unavailable", "Payment integration; progressive/native apps"],
+   ["No in-process rate limiter", "Edge rate limiting is an operator duty before launch", "Vercel Firewall rules or durable Redis-backed counters"],
+   ["Descriptive analytics only", "No waiting-time prediction, demand forecasting or staff roster optimization", "Forecasting waiting times from recorded check-in and status events"],
  ], [1.85, 2.4, 2.2], 9.5),
 }
 
 FIGURES = {
- ("3","3.3"): ("fig31_architecture.png", "Figure 3.1: Overall system architecture block diagram.", 3.8),
+ ("3","3.3"): ("fig31_architecture.png", "Figure 3.1: Overall system architecture block diagram.", 3.5),
  ("3","3.5"): ("fig32_customer_flow.png", "Figure 3.2: Customer registration and booking flowchart.", 3.3),
  ("3","3.6"): ("fig33_org_approval.png", "Figure 3.3: Organization registration and approval flowchart.", 3.4),
  ("3","3.7"): ("fig34_roles.png", "Figure 3.4: Multi-level user and role hierarchy (separate authorization scopes).", 3.6),
- ("3","3.8"): ("fig35_er.png", "Figure 3.5: Database entity-relationship diagram (principal entities, migrations 0001-0008).", 5.2),
- ("3","3.11"): ("fig36_booking.png", "Figure 3.6: Appointment booking and token generation sequence.", 3.6),
+ ("3","3.8"): ("fig35_er.png", "Figure 3.5: Database entity-relationship diagram (principal entities, migrations 0001-0008).", 4.9),
+ ("3","3.11"): ("fig36_booking.png", "Figure 3.6: Appointment booking and token generation sequence.", 3.3),
  ("5","5.11"): ("fig38_qr_verify.png", "Figure 3.8: QR verification and check-in flowchart.", 3.5),
  ("5","5.12"): ("fig37_lifecycle.png", "Figure 3.7: Appointment and token status lifecycle.", 4.4),
  ("5","5.14"): ("fig39_notifications.png", "Figure 3.9: Notification and reminder sequence diagram.", 3.9),
@@ -589,7 +593,7 @@ def build():
 
     # ---------- ABSTRACT ----------
     para(doc, "ABSTRACT", style="Heading 1", keep_next=True)
-    abs_paras, _ = trim_paras(ABSTRACT_PARAS, 270)
+    abs_paras, _ = trim_paras(ABSTRACT_PARAS, 268)
     for ptxt in abs_paras:
         para(doc, ptxt, space_after=8)
     rich_para(doc, [("Keywords: ", {"bold": True}), ("appointment scheduling; digital token; QR verification; multi-tenant system; Next.js; Supabase PostgreSQL; Row Level Security; automated reminders.", {})], space_after=0)
@@ -626,7 +630,7 @@ def build():
             pf = pp.paragraph_format
             pf.space_after = Pt(1); pf.space_before = Pt(0); pf.line_spacing = 1.0
             pf.left_indent = Inches(0.16 * indent)
-            pf.tab_stops.add_tab_stop(Inches(3.05))
+            pf.tab_stops.add_tab_stop(Inches(2.8))
             r = pp.add_run(text); r.bold = bold; r.font.size = Pt(9.5); r.font.name = "Times New Roman"
             r = pp.add_run(f"	{page}"); r.bold = bold; r.font.size = Pt(9.5); r.font.name = "Times New Roman"
     cell_entries(toct.cell(0, 0), left, first=True)
@@ -714,9 +718,9 @@ def build():
     add_page_field(ftr2)
 
     for chnum, chtitle, sections in CHAPTERS:
-        if chnum != 1:
-            doc.add_page_break()
         _ch = para(doc, f"CHAPTER {chnum}", style="Heading 1", keep_next=True)
+        if chnum != 1:
+            _ch.paragraph_format.page_break_before = True
         _ch.paragraph_format.space_after = Pt(2)
         _ct = para(doc, chtitle, style="Heading 1", keep_next=True)
         _ct.paragraph_format.space_after = Pt(6)
@@ -742,8 +746,8 @@ def build():
                     add_placeholder(doc, fno, ftitle, route, guidance)
 
     # ---------- REFERENCES ----------
-    doc.add_page_break()
-    para(doc, "REFERENCES", style="Heading 1", keep_next=True)
+    _rh = para(doc, "REFERENCES", style="Heading 1", keep_next=True)
+    _rh.paragraph_format.page_break_before = True
     for ref in REFS:
         p = para(doc, ref, space_after=6)
         p.paragraph_format.left_indent = Inches(0.3)
@@ -753,11 +757,12 @@ def build():
         for _r in p.runs: _r.font.size = Pt(11)
 
     # ---------- APPENDICES ----------
-    doc.add_page_break()
-    for atitle, _sec_no, paras in [(a[0], a[1], a[2]) for a in APPENDIX_SECTIONS]:
-        para(doc, atitle, style="Heading 1", keep_next=True)
+    for _ai, (atitle, _sec_no, paras) in enumerate([(a[0], a[1], a[2]) for a in APPENDIX_SECTIONS]):
+        _ah = para(doc, atitle, style="Heading 1", keep_next=True)
+        if _ai == 0:
+            _ah.paragraph_format.page_break_before = True
         para(doc, _sec_no, style="Heading 1", keep_next=True)
-        tp, _u = trim_paras(paras, 210)
+        tp, _u = trim_paras(paras, 183)
         for ptxt in tp:
             para(doc, ptxt)
 
@@ -765,13 +770,13 @@ def build():
     print("saved", OUT)
     # word counts (prose, trimmed)
     tot = 0
-    ap, u = trim_paras(ABSTRACT_PARAS, 270); tot += u
+    ap, u = trim_paras(ABSTRACT_PARAS, 268); tot += u
     print("abstract words:", u)
     for chnum, chtitle, sections in CHAPTERS:
         s = sum(x[3] for x in trimmed_chapter(chnum, sections))
         tot += s
         print(f"chapter {chnum}: {s}")
-    appw = sum(trim_paras(p, 210)[1] for _, _, p in APPENDIX_SECTIONS)
+    appw = sum(trim_paras(p, 183)[1] for _, _, p in APPENDIX_SECTIONS)
     tot += appw
     print("appendices:", appw)
     print("TOTAL prose body words:", tot)

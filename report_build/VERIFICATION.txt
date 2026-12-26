@@ -1,0 +1,57 @@
+Physical pages: 41
+phys01 front body_words=95 images=0
+phys02 front body_words=152 images=0
+phys03 front body_words=232 images=0
+phys04 front body_words=193 images=0
+phys05 front body_words=291 images=0
+phys06 front body_words=430 images=0
+phys07 front body_words=398 images=0
+phys08 arabic 1 body_words=321 images=0
+phys09 arabic 2 body_words=367 images=0
+phys10 arabic 3 body_words=313 images=0
+phys11 arabic 4 body_words=340 images=0
+phys12 arabic 5 body_words=321 images=0
+phys13 arabic 6 body_words=369 images=0
+phys14 arabic 7 body_words=241 images=0
+phys15 arabic 8 body_words=155 images=1
+phys16 arabic 9 body_words=142 images=2
+phys17 arabic 10 body_words=109 images=2
+phys18 arabic 11 body_words=249 images=1
+phys19 arabic 12 body_words=321 images=0
+phys20 arabic 13 body_words=326 images=0
+phys21 arabic 14 body_words=316 images=0
+phys22 arabic 15 body_words=303 images=0
+phys23 arabic 16 body_words=298 images=0
+phys24 arabic 17 body_words=234 images=0
+phys25 arabic 18 body_words=301 images=0
+phys26 arabic 19 body_words=285 images=0
+phys27 arabic 20 body_words=335 images=0
+phys28 arabic 21 body_words=182 images=1
+phys29 arabic 22 body_words=182 images=1
+phys30 arabic 23 body_words=171 images=1
+phys31 arabic 24 body_words=314 images=0
+phys32 arabic 25 body_words=244 images=1
+phys33 arabic 26 body_words=278 images=0
+phys34 arabic 27 body_words=306 images=0
+phys35 arabic 28 body_words=406 images=0
+phys36 arabic 29 body_words=284 images=0
+phys37 arabic 30 body_words=316 images=0
+phys38 arabic 31 body_words=358 images=0
+phys39 arabic 32 body_words=331 images=0
+phys40 arabic 33 body_words=303 images=0
+phys41 arabic 34 body_words=260 images=0
+
+Chapter extracted body words:
+  Abstract: 291
+  Ch1: 1001
+  Ch2: 1030
+  Ch3: 896
+  Ch4: 1266
+  Ch5: 2546
+  Ch6: 1274
+  Ch7: 674
+  Appendices: 563
+TOTAL BODY: 9541
+Diagrams (inline shapes): 10
+Placeholders: 10
+References: 16

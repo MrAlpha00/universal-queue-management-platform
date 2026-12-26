@@ -24,52 +24,78 @@ function toResult(error: unknown): PlatformActionResult {
   return { ok: false, error: toAppError(error).message };
 }
 
-export async function setOrganizationStatus(orgId: string, status: OrganizationStatus, note?: string) {
-  await requirePlatformAdmin();
-  uuidSchema.parse(orgId);
-  const parsed = statusSchema.parse(status);
-  const cleanNote = note?.trim().slice(0, 500) || undefined;
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("set_organization_status", {
-    p_org: orgId,
-    p_status: parsed,
-    p_note: cleanNote ?? null,
-  });
-  if (error) throw new Error(error.message);
-  revalidatePath("/platform", "layout");
-  return { ok: true };
+/** Revalidates only the platform surfaces these actions can affect. */
+function revalidatePlatform() {
+  revalidatePath("/platform/users");
+  revalidatePath("/platform/organizations");
+  revalidatePath("/platform/overview");
+  revalidatePath("/platform/activity");
 }
 
-export async function setUserPlatformRole(userId: string, role: "USER" | "PLATFORM_ADMIN") {
-  await requirePlatformAdmin();
-  uuidSchema.parse(userId);
-  const parsed = z.enum(["USER", "PLATFORM_ADMIN"]).parse(role);
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("set_user_platform_role", {
-    p_user: userId,
-    p_role: parsed,
-  });
-  if (error) throw new Error(error.message);
-  revalidatePath("/platform", "layout");
-  return { ok: true };
+export async function setOrganizationStatus(orgId: string, status: OrganizationStatus, note?: string): Promise<PlatformActionResult> {
+  try {
+    await requirePlatformAdmin();
+    uuidSchema.parse(orgId);
+    const parsed = statusSchema.parse(status);
+    const cleanNote = note?.trim().slice(0, 500) || undefined;
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("set_organization_status", {
+      p_org: orgId,
+      p_status: parsed,
+      p_note: cleanNote ?? null,
+    });
+    if (error) throw new Error(error.message);
+    revalidatePath("/platform/organizations");
+    revalidatePath(`/platform/organizations/${orgId}`);
+    revalidatePath("/platform/overview");
+    return { ok: true };
+  } catch (error) {
+    console.error("[TokenFlow platform-action] setOrganizationStatus failed", error);
+    return toResult(error);
+  }
+}
+
+export async function setUserPlatformRole(userId: string, role: "USER" | "PLATFORM_ADMIN"): Promise<PlatformActionResult> {
+  try {
+    await requirePlatformAdmin();
+    uuidSchema.parse(userId);
+    const parsed = z.enum(["USER", "PLATFORM_ADMIN"]).parse(role);
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("set_user_platform_role", {
+      p_user: userId,
+      p_role: parsed,
+    });
+    if (error) throw new Error(error.message);
+    revalidatePath("/platform/users");
+    revalidatePath("/platform/overview");
+    return { ok: true };
+  } catch (error) {
+    console.error("[TokenFlow platform-action] setUserPlatformRole failed", error);
+    return toResult(error);
+  }
 }
 
 const BOOLEAN_SETTINGS = ["auto_approve_organizations", "allow_public_registration", "maintenance_mode"] as const;
 
-export async function savePlatformSetting(key: string, value: unknown) {
-  await requirePlatformAdmin();
-  z.string().min(1).max(100).parse(key);
-  if (key === "default_booking_horizon_days") {
-    const parsed = z.coerce.number().int().min(1).max(365).parse(value);
-    await updatePlatformSetting(key, parsed);
-  } else if ((BOOLEAN_SETTINGS as readonly string[]).includes(key)) {
-    const parsed = z.boolean().parse(value);
-    await updatePlatformSetting(key, parsed);
-  } else {
-    throw new Error(`Unknown platform setting: ${key}`);
+export async function savePlatformSetting(key: string, value: unknown): Promise<PlatformActionResult> {
+  try {
+    await requirePlatformAdmin();
+    z.string().min(1).max(100).parse(key);
+    if (key === "default_booking_horizon_days") {
+      const parsed = z.coerce.number().int().min(1).max(365).parse(value);
+      await updatePlatformSetting(key, parsed);
+    } else if ((BOOLEAN_SETTINGS as readonly string[]).includes(key)) {
+      const parsed = z.boolean().parse(value);
+      await updatePlatformSetting(key, parsed);
+    } else {
+      return { ok: false, error: `Unknown platform setting: ${key}` };
+    }
+    revalidatePath("/platform/settings");
+    return { ok: true };
+  } catch (error) {
+    console.error("[TokenFlow platform-action] savePlatformSetting failed", error);
+    return toResult(error);
   }
-  revalidatePath("/platform/settings");
-  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -140,7 +166,7 @@ export async function updatePlatformOrganization(
       fields: Object.keys(values),
       platform_admin_edit: true,
     });
-    revalidatePath("/platform", "layout");
+    revalidatePlatform();
     return { ok: true };
   } catch (error) {
     return toResult(error);
@@ -176,7 +202,7 @@ export async function transferOrganizationOwnership(
       p_old_owner_role: values.previousOwnerRole,
     });
     if (error) throw new Error(error.message);
-    revalidatePath("/platform", "layout");
+    revalidatePlatform();
     return { ok: true };
   } catch (error) {
     return toResult(error);
@@ -209,7 +235,7 @@ export async function assignOrganizationMember(
       p_status: values.status,
     });
     if (error) throw new Error(error.message);
-    revalidatePath("/platform", "layout");
+    revalidatePlatform();
     return { ok: true };
   } catch (error) {
     return toResult(error);
@@ -244,7 +270,7 @@ export async function assignOrganizationMemberByEmail(
       p_status: values.status,
     });
     if (error) throw new Error(error.message);
-    revalidatePath("/platform", "layout");
+    revalidatePlatform();
     return { ok: true };
   } catch (error) {
     return toResult(error);
@@ -265,7 +291,7 @@ export async function removeOrganizationMember(
       p_user: values.userId,
     });
     if (error) throw new Error(error.message);
-    revalidatePath("/platform", "layout");
+    revalidatePlatform();
     return { ok: true };
   } catch (error) {
     return toResult(error);
@@ -288,7 +314,7 @@ export async function setPlatformUserSuspension(
     await requirePlatformAdmin();
     const values = suspensionSchema.parse(input);
     await setUserAccessSuspension(values.userId, values.suspended, values.reason || undefined);
-    revalidatePath("/platform", "layout");
+    revalidatePlatform();
     return { ok: true };
   } catch (error) {
     return toResult(error);
@@ -315,7 +341,7 @@ export async function deletePlatformOrganization(
       p_slug_confirm: values.slugConfirm,
     });
     if (error) throw new Error(error.message);
-    revalidatePath("/platform", "layout");
+    revalidatePlatform();
     return { ok: true };
   } catch (error) {
     return toResult(error);

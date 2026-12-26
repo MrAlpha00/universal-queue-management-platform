@@ -52,7 +52,11 @@ export function OrganizationStatusControls({ org }: { org: OrgSummary }) {
     setBusy(true);
     setError("");
     try {
-      await setOrganizationStatus(org.id, pending, note.trim() || undefined);
+      const result = await setOrganizationStatus(org.id, pending, note.trim() || undefined);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       toast.success(`${org.name} updated to ${pending.toLowerCase()}`);
       setPending(null);
       router.refresh();

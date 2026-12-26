@@ -46,12 +46,15 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading, children, disabled, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, loading, children, disabled, type, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        // Default to type="button" so dialog/action buttons inside a <form>
+        // never submit accidentally; submit buttons opt in explicitly.
+        type={asChild ? type : (type ?? "button")}
         disabled={disabled || loading}
         {...props}
       >

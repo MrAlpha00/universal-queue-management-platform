@@ -42,32 +42,32 @@ export function BranchesManager({ orgSlug, branches }: { orgSlug: string; branch
     if (!form) return;
     setError("");
     startTransition(async () => {
-      try {
-        await saveBranch(orgSlug, form.id, {
-          name: form.name,
-          slug: form.slug,
-          address: form.address,
-          city: form.city,
-          phone: form.phone,
-          email: form.email,
-          timezone: form.timezone,
-        });
-        setForm(null);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to save branch");
+      const result = await saveBranch(orgSlug, form.id, {
+        name: form.name,
+        slug: form.slug,
+        address: form.address,
+        city: form.city,
+        phone: form.phone,
+        email: form.email,
+        timezone: form.timezone,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setForm(null);
+      router.refresh();
     });
   }
 
   function toggle(branch: Branch) {
     startTransition(async () => {
-      try {
-        await toggleBranch(orgSlug, branch.id, !branch.is_active);
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to update branch");
+      const result = await toggleBranch(orgSlug, branch.id, !branch.is_active);
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      router.refresh();
     });
   }
 
@@ -109,7 +109,14 @@ export function BranchesManager({ orgSlug, branches }: { orgSlug: string; branch
         ))}
       </div>
 
-      <Dialog open={Boolean(form)} onOpenChange={(open) => !open && setForm(null)}>
+      <Dialog
+        open={Boolean(form)}
+        onOpenChange={(open) => {
+          if (open || pending) return;
+          setForm(null);
+          setError("");
+        }}
+      >
         <DialogContent>
           <DialogHeader><DialogTitle>{form?.id ? "Edit branch" : "New branch"}</DialogTitle></DialogHeader>
           <DialogBody>
@@ -131,7 +138,7 @@ export function BranchesManager({ orgSlug, branches }: { orgSlug: string; branch
             {error && <p className="mt-4 text-xs text-rose-300">{error}</p>}
           </DialogBody>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setForm(null)}>Cancel</Button>
+            <Button variant="ghost" disabled={pending} onClick={() => setForm(null)}>Cancel</Button>
             <Button variant="cyan" loading={pending} disabled={pending || !form?.name.trim()} onClick={submit}>Save branch</Button>
           </DialogFooter>
         </DialogContent>

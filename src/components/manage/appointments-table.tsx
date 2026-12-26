@@ -51,7 +51,11 @@ export function ManageAppointmentsTable({
     setBusyId(id);
     setError("");
     try {
-      await setAppointmentStatus(orgSlug, id, nextStatus);
+      const result = await setAppointmentStatus(orgSlug, id, nextStatus);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to update appointment");

@@ -33,13 +33,13 @@ export function ProfileForm({ profile }: { profile: Profile }) {
     setMessage("");
     setError("");
     startTransition(async () => {
-      try {
-        await updateProfile({ fullName, phone, avatarUrl, timezone, locale });
-        setMessage("Profile saved.");
-        router.refresh();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to save profile");
+      const result = await updateProfile({ fullName, phone, avatarUrl, timezone, locale });
+      if (!result.ok) {
+        setError(result.error);
+        return;
       }
+      setMessage("Profile saved.");
+      router.refresh();
     });
   }
 
