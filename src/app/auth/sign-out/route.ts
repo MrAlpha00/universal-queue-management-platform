@@ -14,6 +14,12 @@ export async function POST(request: Request) {
   }
   try {
     const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.redirect(new URL("/login?signedOut=1", origin), { status: 303 });
+    }
     const { error } = await supabase.auth.signOut({ scope: "global" });
     if (error) {
       return NextResponse.redirect(new URL("/login?error=logout_failed", origin), {
