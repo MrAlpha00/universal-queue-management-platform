@@ -146,8 +146,8 @@ begin
   end if;
 
   v_ref := 'tfq_' || replace(replace(
-    replace(encode(gen_random_bytes(24), 'base64'), '=', ''), '+', '-'), '/', '_');
-  v_hash := encode(digest(v_ref, 'sha256'), 'hex');
+    replace(encode(extensions.gen_random_bytes(24), 'base64'), '=', ''), '+', '-'), '/', '_');
+  v_hash := encode(extensions.digest(v_ref, 'sha256'), 'hex');
 
   update public.qr_credentials set is_active = false, revoked_at = now()
   where appointment_id = p_appointment and is_active;

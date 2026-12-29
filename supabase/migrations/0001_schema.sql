@@ -2,7 +2,7 @@
 -- Industry-independent, multi-organization relational model.
 -- Applied with: supabase db push (or paste into the Supabase SQL editor).
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------------------
 -- Enums

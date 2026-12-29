@@ -34,7 +34,7 @@
 
 begin;
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------------------
 -- Enums
@@ -862,8 +862,8 @@ begin
   returning id into v_token_id;
 
   v_reference := 'tfq_' || replace(replace(
-    replace(encode(gen_random_bytes(24), 'base64'), '=', ''), '+', '-'), '/', '_');
-  v_hash := encode(digest(v_reference, 'sha256'), 'hex');
+    replace(encode(extensions.gen_random_bytes(24), 'base64'), '=', ''), '+', '-'), '/', '_');
+  v_hash := encode(extensions.digest(v_reference, 'sha256'), 'hex');
   v_grace := coalesce((v_org.settings ->> 'checkin_grace_minutes')::integer, 0);
 
   insert into public.qr_credentials (org_id, appointment_id, token_id, reference_hash, expires_at)
@@ -1079,7 +1079,7 @@ begin
     raise exception 'Not authorized to verify tokens for this organization';
   end if;
 
-  v_hash := encode(digest(coalesce(p_reference, ''), 'sha256'), 'hex');
+  v_hash := encode(extensions.digest(coalesce(p_reference, ''), 'sha256'), 'hex');
   select * into v_cred from public.qr_credentials
   where reference_hash = v_hash and is_active;
   if not found then
@@ -1279,8 +1279,8 @@ begin
   end if;
 
   v_ref := 'tfq_' || replace(replace(
-    replace(encode(gen_random_bytes(24), 'base64'), '=', ''), '+', '-'), '/', '_');
-  v_hash := encode(digest(v_ref, 'sha256'), 'hex');
+    replace(encode(extensions.gen_random_bytes(24), 'base64'), '=', ''), '+', '-'), '/', '_');
+  v_hash := encode(extensions.digest(v_ref, 'sha256'), 'hex');
 
   insert into public.qr_credentials (org_id, appointment_id, token_id, reference_hash, expires_at)
   select v_app.org_id, v_app.id, t.id, v_hash, v_app.end_at + interval '30 minutes'
@@ -1440,8 +1440,8 @@ begin
   end if;
 
   v_ref := 'tfq_' || replace(replace(
-    replace(encode(gen_random_bytes(24), 'base64'), '=', ''), '+', '-'), '/', '_');
-  v_hash := encode(digest(v_ref, 'sha256'), 'hex');
+    replace(encode(extensions.gen_random_bytes(24), 'base64'), '=', ''), '+', '-'), '/', '_');
+  v_hash := encode(extensions.digest(v_ref, 'sha256'), 'hex');
 
   update public.qr_credentials set is_active = false, revoked_at = now()
   where appointment_id = p_appointment and is_active;
